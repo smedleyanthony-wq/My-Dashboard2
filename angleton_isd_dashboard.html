@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Angleton ISD — Evaluation Status Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f4;color:#111;font-size:14px}
+.page{max-width:1100px;margin:0 auto;padding:24px 20px}
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px;flex-wrap:wrap;gap:6px}
+.top h1{font-size:20px;font-weight:600}
+.top span{font-size:12px;color:#6b7280}
+.mets{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:20px}
+@media(max-width:700px){.mets{grid-template-columns:repeat(3,1fr)}}
+.met{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px}
+.met .l{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;font-weight:500;margin-bottom:3px}
+.met .v{font-size:22px;font-weight:600}
+.met .s{font-size:11px;color:#9ca3af;margin-top:2px}
+.tabs{display:flex;border-bottom:2px solid #e5e7eb;margin-bottom:18px;gap:0;overflow-x:auto}
+.tab{padding:8px 16px;cursor:pointer;color:#6b7280;border:none;background:none;font-size:13px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tab:hover{color:#111;background:#f9fafb}
+.tab.on{color:#111;border-bottom-color:#111}
+.pane{display:none}
+.pane.on{display:block}
+.fil{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;padding:12px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:8px}
+.fil label{font-size:12px;color:#6b7280;font-weight:500}
+select,input[type=text]{font-size:13px;padding:5px 10px;height:32px;border-radius:6px;border:1px solid #d1d5db;background:#fff;color:#111;outline:none}
+select:focus,input:focus{border-color:#6366f1}
+.tbl-wrap{overflow-x:auto;background:#fff;border:1px solid #e5e7eb;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{background:#f9fafb}
+th{font-size:11px;font-weight:600;color:#6b7280;padding:9px 12px;border-bottom:1px solid #e5e7eb;text-align:left;cursor:pointer;white-space:nowrap;text-transform:uppercase;letter-spacing:.03em}
+th:hover{color:#111;background:#f3f4f6}
+td{padding:8px 12px;border-bottom:1px solid #f3f4f6;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px 16px;margin-bottom:8px}
+.ct{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cn{font-size:14px;font-weight:600}
+.cm{font-size:12px;color:#6b7280}
+.pr{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.pl{width:110px;font-size:12px;color:#6b7280;flex-shrink:0}
+.pb{flex:1;height:7px;background:#f3f4f6;border-radius:4px;overflow:hidden}
+.pf{height:100%;border-radius:4px;transition:width .3s}
+.pv{width:32px;font-size:11px;color:#9ca3af;text-align:right;flex-shrink:0}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
+.ok{background:#dcfce7;color:#166534}
+.wn{background:#fef9c3;color:#854d0e}
+.bd{background:#fee2e2;color:#991b1b}
+.nn{background:#f3f4f6;color:#6b7280}
+.bc{display:flex;align-items:center;gap:6px}
+.bb{width:60px;height:7px;background:#f3f4f6;border-radius:4px;overflow:hidden;flex-shrink:0}
+.bf{height:100%;border-radius:4px}
+.sl{font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px}
+.al{background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:8px 12px;font-size:12px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.al span:first-child{font-weight:500}
+.al span:last-child{color:#6b7280;font-size:11px}
+.rc{font-size:12px;color:#6b7280;margin-bottom:8px}
+.cw{position:relative;width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:12px}
+.none-msg{font-size:12px;color:#9ca3af;padding:6px 0}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <h1>Angleton ISD — Evaluation Status Dashboard</h1>
+    <span>8/19/2025 – 5/21/2026 &nbsp;·&nbsp; Report date: 4/24/2026</span>
+  </div>
+
+  <div class="mets" id="mets"></div>
+
+  <div class="tabs" id="tabbar">
+    <button class="tab on" data-tab="0">By campus</button>
+    <button class="tab" data-tab="1">By appraiser</button>
+    <button class="tab" data-tab="2">Staff detail</button>
+    <button class="tab" data-tab="3">Needs attention</button>
+    <button class="tab" data-tab="4">Charts</button>
+  </div>
+
+  <!-- CAMPUS -->
+  <div class="pane on" id="pane0">
+    <div class="fil">
+      <label>Campus:</label><select id="s0f"><option value="">All campuses</option></select>
+      <label>Sort by:</label>
+      <select id="s0s">
+        <option value="name">Name</option>
+        <option value="n">Staff count</option>
+        <option value="avg">Completion %</option>
+        <option value="gg">Goals gap</option>
+      </select>
+    </div>
+    <div id="s0out"></div>
+  </div>
+
+  <!-- APPRAISER -->
+  <div class="pane" id="pane1">
+    <div class="fil">
+      <label>Appraiser:</label><select id="s1a"><option value="">All appraisers</option></select>
+      <label>Campus:</label><select id="s1c"><option value="">All campuses</option></select>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-col="appraiser" data-pane="1">Appraiser</th>
+          <th data-col="school" data-pane="1">Campus</th>
+          <th data-col="n" data-pane="1">Staff</th>
+          <th data-col="ref" data-pane="1">Reflections</th>
+          <th data-col="gls" data-pane="1">Goals</th>
+          <th data-col="wlk" data-pane="1">Walkthroughs</th>
+          <th data-col="obs" data-pane="1">Observations</th>
+          <th data-col="sum" data-pane="1">Summatives</th>
+          <th data-col="pct" data-pane="1">Done %</th>
+        </tr></thead>
+        <tbody id="s1out"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- STAFF DETAIL -->
+  <div class="pane" id="pane2">
+    <div class="fil">
+      <label>Campus:</label><select id="s2c"><option value="">All campuses</option></select>
+      <label>Appraiser:</label><select id="s2a"><option value="">All appraisers</option></select>
+      <label>Filter:</label>
+      <select id="s2f">
+        <option value="">All staff</option>
+        <option value="ng">No goals approved</option>
+        <option value="nr">No reflection submitted</option>
+        <option value="ns">No summative</option>
+        <option value="z">Zero activity</option>
+      </select>
+      <label>Search:</label>
+      <input type="text" id="s2q" placeholder="name or appraiser…" style="width:160px">
+    </div>
+    <div class="rc" id="s2rc"></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-col="name" data-pane="2">Name</th>
+          <th data-col="school" data-pane="2">Campus</th>
+          <th data-col="appraiser" data-pane="2">Appraiser</th>
+          <th data-col="reflections" data-pane="2">Refl.</th>
+          <th data-col="goals" data-pane="2">Goals</th>
+          <th data-col="walkthroughs" data-pane="2">Walks</th>
+          <th data-col="observations" data-pane="2">Obs.</th>
+          <th data-col="summatives" data-pane="2">Sum.</th>
+          <th data-col="pct" data-pane="2">Done %</th>
+        </tr></thead>
+        <tbody id="s2out"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- NEEDS ATTENTION -->
+  <div class="pane" id="pane3">
+    <div class="fil">
+      <label>Campus:</label><select id="s3c"><option value="">All campuses</option></select>
+    </div>
+    <div class="sl">No goals approved</div><div id="s3g"></div>
+    <div class="sl">No reflection submitted</div><div id="s3r"></div>
+    <div class="sl">Zero activity (all tasks = 0)</div><div id="s3z"></div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="pane" id="pane4">
+    <div class="sl">Avg completion % by campus</div>
+    <div class="cw" style="height:280px"><canvas id="c4a"></canvas></div>
+    <div class="sl">% of staff with each task completed (districtwide)</div>
+    <div class="cw" style="height:220px"><canvas id="c4b"></canvas></div>
+    <div class="sl">Goals approved % by campus</div>
+    <div class="cw" style="height:280px"><canvas id="c4c"></canvas></div>
+  </div>
+</div>
+
+<script>
+var R = [["Technology, Instructional", "ACE-Old", 0, 0, 5, 0, 1, "Hamilton, Andrew"], ["ESCOCHEA, SERENA", "admin", 0, 0, 0, 0, 0, "Hamilton, Andrew"], ["Technology, Instructional", "admin", 0, 0, 5, 0, 1, "Hamilton, Andrew"], ["Brown, Laura", "admin", 0, 0, 0, 0, 0, "Heironimus, Brian"], ["MCNEILL, JERRI", "admin", 0, 0, 0, 0, 0, "PRESS, ALICIA"], ["HARMON, MICHAEL", "admin", 0, 0, 0, 0, 0, "Technology, Instructional"], ["Stewart, Tony", "admin", 0, 0, 0, 0, 0, "Technology, Instructional"], ["Brown, Laura", "AJH", 0, 0, 0, 0, 0, "Heironimus, Brian"], ["BANKSON, JOLENE", "AJH", 1, 0, 6, 3, 0, "HICKS, BARBARA"], ["BARR, HANNAH", "AJH", 2, 0, 2, 3, 1, "HICKS, BARBARA"], ["Beard, Kimberly", "AJH", 1, 0, 3, 3, 0, "HICKS, BARBARA"], ["BLAKE, CHELSEY", "AJH", 1, 0, 11, 2, 0, "HICKS, BARBARA"], ["BLANCHARD, MEGAN", "AJH", 2, 0, 8, 3, 0, "HICKS, BARBARA"], ["BRADSHAW, CASSANDRA", "AJH", 1, 0, 3, 3, 0, "HICKS, BARBARA"], ["BURKE, LAUREN", "AJH", 1, 0, 6, 3, 0, "HICKS, BARBARA"], ["CARDENAS-CLEVELAND, SILVIA", "AJH", 1, 1, 4, 3, 0, "HICKS, BARBARA"], ["COSME, KENNETH", "AJH", 2, 0, 3, 3, 0, "HICKS, BARBARA"], ["COURSON, STACEY", "AJH", 1, 0, 2, 3, 0, "HICKS, BARBARA"], ["GARCIA, AUBREY", "AJH", 2, 0, 3, 3, 0, "HICKS, BARBARA"], ["Glazer, Kaysie", "AJH", 1, 0, 10, 3, 0, "HICKS, BARBARA"], ["HANCOCK, MICHELLE", "AJH", 2, 0, 2, 3, 1, "HICKS, BARBARA"], ["Hinojosa, Virginia", "AJH", 2, 0, 2, 3, 0, "HICKS, BARBARA"], ["Munson, Stephanie", "AJH", 1, 0, 12, 3, 1, "HICKS, BARBARA"], ["NEYLAND, LINDSEY", "AJH", 2, 0, 2, 3, 1, "HICKS, BARBARA"], ["OBRIEN, DENISE", "AJH", 1, 0, 2, 3, 1, "HICKS, BARBARA"], ["OLIVIER, COLBY", "AJH", 2, 0, 2, 3, 0, "HICKS, BARBARA"], ["ONTIVEROS, JASMINE", "AJH", 1, 0, 11, 3, 1, "HICKS, BARBARA"], ["SMITH, KIMBERELY", "AJH", 1, 0, 6, 3, 0, "HICKS, BARBARA"], ["LARA, JOSHUA", "AJH", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["TERRELL, TRISHA", "AJH", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["ADAMS, JOHN", "AJH", 1, 2, 7, 3, 0, "SIMS, ANGELA"], ["BARBER, ELIZABETH", "AJH", 1, 0, 2, 3, 0, "SIMS, ANGELA"], ["CAMPBELL-BARNER, ALEC", "AJH", 1, 0, 2, 3, 0, "SIMS, ANGELA"], ["CRAWFORD, SYBIL", "AJH", 2, 0, 2, 3, 1, "SIMS, ANGELA"], ["EVANS, PHILLIP", "AJH", 2, 0, 3, 3, 1, "SIMS, ANGELA"], ["FOSTER, EDDIE", "AJH", 1, 0, 5, 3, 0, "SIMS, ANGELA"], ["FRASIER, JAMES", "AJH", 1, 0, 2, 3, 0, "SIMS, ANGELA"], ["GRABLE, JOHN", "AJH", 2, 0, 2, 3, 0, "SIMS, ANGELA"], ["GREGANTI, KYLE", "AJH", 1, 0, 2, 3, 0, "SIMS, ANGELA"], ["HASKINS, JULIA", "AJH", 1, 0, 2, 1, 0, "SIMS, ANGELA"], ["Howard, Sheila", "AJH", 1, 0, 2, 3, 0, "SIMS, ANGELA"], ["JACKSON, JOANNE", "AJH", 1, 0, 2, 3, 0, "SIMS, ANGELA"], ["KREMMER, MICHAEL", "AJH", 2, 0, 2, 3, 0, "SIMS, ANGELA"], ["LARAN, RAPHAEL JESSAN", "AJH", 1, 0, 2, 3, 0, "SIMS, ANGELA"], ["LAW, HAYWOOD", "AJH", 1, 1, 2, 3, 0, "SIMS, ANGELA"], ["MOORE, JULIE", "AJH", 1, 0, 3, 1, 0, "SIMS, ANGELA"], ["MUSQUIZ, TABITHA", "AJH", 2, 0, 2, 3, 0, "SIMS, ANGELA"], ["ZUMA, HAILEY", "AJH", 2, 0, 3, 3, 0, "SIMS, ANGELA"], ["CABALLERO, LICINDY", "AJH", 1, 0, 4, 3, 1, "TERRELL, TRISHA"], ["Calaf, Laudra", "AJH", 1, 0, 4, 4, 1, "TERRELL, TRISHA"], ["CAMPBELL, CAMERON", "AJH", 1, 0, 7, 3, 1, "TERRELL, TRISHA"], ["CHIZER, MARVIN", "AJH", 0, 0, 0, 0, 0, "TERRELL, TRISHA"], ["ESTRADA, ASHLEY", "AJH", 1, 0, 8, 3, 1, "TERRELL, TRISHA"], ["GIESECKE, ANGELA", "AJH", 0, 0, 0, 0, 0, "TERRELL, TRISHA"], ["HICKS, BARBARA", "AJH", 1, 2, 0, 1, 0, "TERRELL, TRISHA"], ["JOHNSON, BARBARA", "AJH", 1, 0, 1, 3, 1, "TERRELL, TRISHA"], ["LITTLETON, MICHAEL", "AJH", 2, 0, 1, 3, 0, "TERRELL, TRISHA"], ["MANZANO, LOURDES", "AJH", 2, 0, 3, 3, 1, "TERRELL, TRISHA"], ["MATHIS, WILLIAM", "AJH", 2, 0, 6, 3, 1, "TERRELL, TRISHA"], ["MATTHEWS, GARY", "AJH", 1, 1, 1, 3, 0, "TERRELL, TRISHA"], ["MCDONALD, SHARON", "AJH", 1, 0, 1, 3, 0, "TERRELL, TRISHA"], ["NARANJO, NATHANIEL", "AJH", 1, 0, 1, 3, 1, "TERRELL, TRISHA"], ["Silva, Ashley", "AJH", 2, 0, 2, 3, 1, "TERRELL, TRISHA"], ["SIMS, ANGELA", "AJH", 0, 1, 0, 1, 0, "TERRELL, TRISHA"], ["STROMAN, MAKEDA", "AJH", 0, 0, 0, 0, 0, "TERRELL, TRISHA"], ["GREGORY, CANDI", "BCJD", 2, 2, 3, 3, 0, "CLAYTON, ALICE"], ["HAWKINS, MELANIE", "BCJD", 2, 2, 2, 3, 0, "CLAYTON, ALICE"], ["BESS, EBONY", "BCJD", 2, 2, 3, 3, 1, "LARA, JOSHUA"], ["CLAYTON, ALICE", "BCJD", 1, 2, 0, 1, 0, "LARA, JOSHUA"], ["DAVENPORT, BREANNA", "BCJD", 2, 2, 4, 3, 1, "LARA, JOSHUA"], ["HOLMES, ROBERT", "BCJD", 2, 2, 4, 3, 1, "LARA, JOSHUA"], ["RODENBECK, EMILY", "BCJD", 2, 2, 2, 3, 1, "LARA, JOSHUA"], ["LARA, JOSHUA", "BCJD", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["BLUDAU, KATY", "CE", 1, 2, 3, 3, 0, "Ellisor, Lauren"], ["CHALMERS, JILL", "CE", 2, 2, 3, 3, 1, "Ellisor, Lauren"], ["COMNECK, CARLIE", "CE", 2, 2, 2, 3, 1, "Ellisor, Lauren"], ["COOMER, TAYLOR", "CE", 2, 2, 2, 3, 1, "Ellisor, Lauren"], ["DECKERT, SAMANTHA", "CE", 2, 2, 2, 3, 1, "Ellisor, Lauren"], ["EIGHME, KAITLIN", "CE", 2, 2, 2, 3, 1, "Ellisor, Lauren"], ["GAY, KARRIE", "CE", 2, 2, 2, 3, 1, "Ellisor, Lauren"], ["HIGHTOWER, DEDRERE", "CE", 2, 2, 3, 3, 1, "Ellisor, Lauren"], ["HOUSTON, APRIL", "CE", 2, 2, 2, 3, 1, "Ellisor, Lauren"], ["Jones, ChaRhonda", "CE", 2, 2, 2, 3, 1, "Ellisor, Lauren"], ["KINMAN, DEBBIE", "CE", 2, 2, 3, 3, 1, "Ellisor, Lauren"], ["MCROREY, ALICIA", "CE", 2, 2, 2, 3, 1, "Ellisor, Lauren"], ["MENDOZA, CHASSITY", "CE", 2, 2, 2, 3, 0, "Ellisor, Lauren"], ["TICHACEK, LEIGH", "CE", 2, 2, 2, 3, 1, "Ellisor, Lauren"], ["TUMLINSON, ADRIENNE", "CE", 1, 2, 0, 1, 0, "Ellisor, Lauren"], ["VASQUEZ, DARIAN", "CE", 3, 2, 2, 3, 0, "Ellisor, Lauren"], ["WILLIAMS, SARAH", "CE", 2, 2, 3, 3, 1, "Ellisor, Lauren"], ["VERBICK, TAMMY", "CE", 0, 0, 0, 0, 0, "Heironimus, Brian"], ["STEPHENSON, SONIA", "CE", 0, 0, 0, 0, 0, "MCCORMICK, AMBER"], ["Ellisor, Lauren", "CE", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["MCCORMICK, AMBER", "CE", 0, 0, 0, 0, 0, "PRESS, ALICIA"], ["BRAWNER, HOLLY", "CE", 2, 2, 2, 3, 1, "TUMLINSON, ADRIENNE"], ["BROTHERS, RACHEL", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["COLLARD, WHITNEY", "CE", 2, 2, 2, 3, 1, "TUMLINSON, ADRIENNE"], ["CORCORAN-MYERS, RENEE", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["Deeley, Karley", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["ETHERIDGE, NORA", "CE", 0, 0, 0, 0, 0, "TUMLINSON, ADRIENNE"], ["GIBBONS, KEVIN", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["HERNANDEZ, MITCHELL", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["HORNBACK, JACQUELINE", "CE", 2, 2, 2, 3, 1, "TUMLINSON, ADRIENNE"], ["HUDSON, SHERRI", "CE", 1, 1, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["MAXIE, NA'KESHA", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["OSBURN, JESSICA", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["RAMIREZ-PANIAGUA, JOHANA", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["ROBBINS, SHANNON", "CE", 2, 2, 2, 3, 1, "TUMLINSON, ADRIENNE"], ["Sciba, Holly", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["Woods, Susan", "CE", 2, 2, 2, 3, 0, "TUMLINSON, ADRIENNE"], ["BORNE, JASMYNE", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["BRIMAGE, JESSIE", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["BUENTELLO, AMY", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["Coale, Vanessa", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["COOK, WENDI", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["HERBST, ELIZABETH", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["Mass, Crystal", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["MELANCON, TIFFANY", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["MOORE, BRIANNA", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["PELTIER, BRANDY", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["REYNOLDS, STEFANEY", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["RIGGLE, REBEKAH", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["RODRIGUEZ, MADISON", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["RODRIGUEZ, STEPHANI", "FT", 2, 2, 2, 3, 1, "BERNSHAUSEN, SARAH"], ["RAMIREZ, STEPHANIE", "FT", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["BERNSHAUSEN, SARAH", "FT", 1, 2, 0, 1, 0, "RAMIREZ, STEPHANIE"], ["CHERRY, ALLISON", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["EBNER, KRISTIE", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["HELIS, COURTENAY", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["Herbst, Jana", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["MILLER, MARY", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["MINK, DANIELLE", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["Moseley, Michella", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["PECINA, MICHELLE", "FT", 2, 3, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["RENTERIA, ASHLEY", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["RICHTER, CATIE", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["RODRIGUEZ, SERENA", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["SALINAS, JASMINE", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["STROUP, ELYSE", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["WHITEHAIR, HAYLEY", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["ZUBIATE, JAILIN", "FT", 2, 2, 2, 3, 1, "RAMIREZ, STEPHANIE"], ["Brown, Laura", "HJH", 0, 0, 0, 0, 0, "Heironimus, Brian"], ["HERNANDEZ, ANGELICA", "HJH", 2, 3, 2, 3, 1, "Lorenz, Jessica"], ["JEFFERIS, BRITTAINI", "HJH", 2, 3, 3, 3, 1, "Lorenz, Jessica"], ["Jerome, Kelly", "HJH", 2, 3, 3, 3, 1, "Lorenz, Jessica"], ["LEE, ROSHUNDA", "HJH", 2, 3, 2, 3, 1, "Lorenz, Jessica"], ["LITTLEFIELD, ANDREA", "HJH", 2, 3, 4, 3, 1, "Lorenz, Jessica"], ["MASON, RYAN", "HJH", 2, 3, 3, 3, 1, "Lorenz, Jessica"], ["MAYORGA, HANNAH", "HJH", 2, 3, 2, 3, 1, "Lorenz, Jessica"], ["MEJIA GARAGORRY, LAURA", "HJH", 2, 3, 2, 3, 1, "Lorenz, Jessica"], ["MENDOZA, LAURA", "HJH", 2, 3, 2, 3, 1, "Lorenz, Jessica"], ["Nance, Tina", "HJH", 2, 3, 2, 3, 1, "Lorenz, Jessica"], ["WILLIAMS, JEREMY", "HJH", 2, 2, 3, 3, 1, "Lorenz, Jessica"], ["WOLLAM, ADAM", "HJH", 2, 3, 2, 3, 1, "Lorenz, Jessica"], ["DENBY, HARPER", "HJH", 2, 3, 2, 3, 1, "PAYNE, KELSEY"], ["HASKER, PATRICK", "HJH", 2, 0, 2, 3, 1, "PAYNE, KELSEY"], ["HILL, KAYLEE", "HJH", 2, 1, 1, 3, 0, "PAYNE, KELSEY"], ["HOANG, KIMBERLY", "HJH", 2, 3, 2, 3, 0, "PAYNE, KELSEY"], ["Khan, Muhammed", "HJH", 2, 3, 2, 3, 1, "PAYNE, KELSEY"], ["KINSEY, DEBRA", "HJH", 0, 0, 0, 0, 0, "PAYNE, KELSEY"], ["Lorenz, Jessica", "HJH", 1, 2, 0, 1, 0, "PAYNE, KELSEY"], ["MADILL, ANGELA", "HJH", 2, 3, 2, 3, 1, "PAYNE, KELSEY"], ["MAXWELL, KENNETH", "HJH", 2, 3, 2, 3, 1, "PAYNE, KELSEY"], ["MYRICK, DANIELLE", "HJH", 2, 2, 2, 3, 1, "PAYNE, KELSEY"], ["PORTER, AARON", "HJH", 2, 3, 2, 3, 0, "PAYNE, KELSEY"], ["TAYLOR, MICHAEL", "HJH", 1, 2, 0, 1, 0, "PAYNE, KELSEY"], ["WALTERS, RAYLON", "HJH", 0, 2, 0, 1, 0, "PAYNE, KELSEY"], ["WEST, ASHLEY", "HJH", 0, 0, 0, 0, 0, "PAYNE, KELSEY"], ["LARA, JOSHUA", "HJH", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["PAYNE, KELSEY", "HJH", 1, 1, 0, 1, 0, "PRESS, ALICIA"], ["ALEXANDRIDES, CONSTANTINA", "HJH", 2, 2, 2, 3, 0, "TAYLOR, MICHAEL"], ["COCKRELL, MICHAEL", "HJH", 2, 3, 3, 3, 0, "TAYLOR, MICHAEL"], ["DORSETT, TESSA", "HJH", 2, 2, 2, 3, 0, "TAYLOR, MICHAEL"], ["Eberspacher, Stacy", "HJH", 2, 1, 2, 3, 0, "TAYLOR, MICHAEL"], ["EDWARDS, REBECCA", "HJH", 3, 3, 3, 3, 1, "TAYLOR, MICHAEL"], ["GALLARDO, EDGAR", "HJH", 2, 2, 2, 3, 1, "TAYLOR, MICHAEL"], ["GARZA, GAIL", "HJH", 3, 2, 2, 3, 1, "TAYLOR, MICHAEL"], ["HANKINS, WENDY", "HJH", 4, 3, 3, 3, 1, "TAYLOR, MICHAEL"], ["JENKINS, DANTE", "HJH", 2, 2, 2, 3, 1, "TAYLOR, MICHAEL"], ["MEDINA, AMBER", "HJH", 2, 3, 2, 3, 1, "TAYLOR, MICHAEL"], ["ROBISON, EMILY", "HJH", 2, 3, 2, 3, 0, "TAYLOR, MICHAEL"], ["THOMAS, CRYSTAL", "HJH", 1, 2, 2, 3, 0, "TAYLOR, MICHAEL"], ["THOMPSON, SCOTT", "HJH", 1, 2, 2, 3, 1, "TAYLOR, MICHAEL"], ["WATSON, MYKEL", "HJH", 2, 3, 2, 3, 0, "TAYLOR, MICHAEL"], ["WOOD, KATHARYN", "HJH", 2, 2, 2, 3, 1, "TAYLOR, MICHAEL"], ["Amador, Maria", "HJH", 2, 0, 2, 3, 0, "WALTERS, RAYLON"], ["BENSON, SAGE", "HJH", 2, 3, 3, 3, 0, "WALTERS, RAYLON"], ["CRITTENDEN, JUSTINE", "HJH", 2, 2, 2, 3, 1, "WALTERS, RAYLON"], ["FAIRFIELD, RICKY", "HJH", 2, 1, 2, 3, 0, "WALTERS, RAYLON"], ["GANSTINE, CAROLYN", "HJH", 2, 2, 2, 3, 0, "WALTERS, RAYLON"], ["GARCIA, DEVIN", "HJH", 2, 3, 2, 3, 0, "WALTERS, RAYLON"], ["HODDER, TORIE", "HJH", 2, 2, 2, 3, 0, "WALTERS, RAYLON"], ["LAYMAN, SHERLYN", "HJH", 2, 3, 2, 2, 0, "WALTERS, RAYLON"], ["POINTER, KAREN", "HJH", 2, 1, 2, 3, 0, "WALTERS, RAYLON"], ["Rodgers, Danielle", "HJH", 2, 3, 3, 3, 1, "WALTERS, RAYLON"], ["WEAVER, MARTHA", "HJH", 2, 3, 2, 3, 0, "WALTERS, RAYLON"], ["BANDA, GABRIELA", "HL", 1, 2, 5, 3, 0, "Davis, Emily"], ["Cabrera, Steven", "HL", 2, 2, 4, 3, 0, "Davis, Emily"], ["CONNELL, MISTY", "HL", 1, 2, 4, 3, 1, "Davis, Emily"], ["DINGEE, JESSICA", "HL", 2, 2, 5, 3, 0, "Davis, Emily"], ["Felcman, Kasey", "HL", 0, 2, 0, 1, 0, "Davis, Emily"], ["GEORGES, CHRISTINA", "HL", 2, 2, 4, 3, 1, "Davis, Emily"], ["GIBBONS, LETICIA", "HL", 2, 2, 5, 3, 0, "Davis, Emily"], ["GIFT, SAVANNAH", "HL", 2, 2, 2, 3, 1, "Davis, Emily"], ["GUILLEN, YOLANDA", "HL", 3, 2, 2, 3, 1, "Davis, Emily"], ["HALL, ALEIZE", "HL", 1, 1, 4, 3, 0, "Davis, Emily"], ["JENNINGS, ERIN", "HL", 1, 2, 5, 3, 0, "Davis, Emily"], ["LANNEN, SAMANTHA", "HL", 2, 2, 3, 3, 1, "Davis, Emily"], ["LEZAK, KADY", "HL", 2, 2, 22, 3, 1, "Davis, Emily"], ["MORAN, MICHELLE", "HL", 1, 0, 1, 3, 1, "Davis, Emily"], ["PIERCE, AMEE", "HL", 1, 0, 13, 3, 1, "Davis, Emily"], ["SHEFFIELD, Sarah", "HL", 2, 3, 2, 3, 1, "Davis, Emily"], ["SHOLDERS, MICHELE", "HL", 2, 2, 1, 3, 1, "Davis, Emily"], ["SMITH, JANICE", "HL", 2, 0, 2, 3, 1, "Davis, Emily"], ["STANDARD, KATIE", "HL", 1, 0, 4, 3, 1, "Davis, Emily"], ["BALLIN, ANN MARIE", "HL", 2, 2, 3, 3, 1, "Felcman, Kasey"], ["BONNER, ELISA", "HL", 4, 2, 3, 3, 0, "Felcman, Kasey"], ["Fischbach, Britney", "HL", 2, 0, 3, 3, 0, "Felcman, Kasey"], ["FLETCHER, LACIE", "HL", 2, 2, 4, 3, 0, "Felcman, Kasey"], ["FLORES, NICOLE", "HL", 2, 3, 4, 3, 0, "Felcman, Kasey"], ["GONZALES, JASSLYN", "HL", 2, 2, 4, 3, 0, "Felcman, Kasey"], ["GUERRA, SYDNEY", "HL", 2, 2, 4, 3, 0, "Felcman, Kasey"], ["Johnson, Tori", "HL", 2, 3, 3, 3, 0, "Felcman, Kasey"], ["LEBOUEF, MIRANDA", "HL", 2, 3, 4, 3, 0, "Felcman, Kasey"], ["MCELFRESH, JOSLYN", "HL", 1, 0, 4, 3, 0, "Felcman, Kasey"], ["MILAM, JANA", "HL", 2, 2, 3, 3, 0, "Felcman, Kasey"], ["MORENO, TONYA", "HL", 1, 0, 4, 3, 0, "Felcman, Kasey"], ["MOUTON, SHELLY", "HL", 2, 3, 4, 3, 0, "Felcman, Kasey"], ["MYERS, CHRISTOPHER", "HL", 2, 2, 4, 3, 1, "Felcman, Kasey"], ["NEELY, LISA", "HL", 2, 2, 6, 3, 0, "Felcman, Kasey"], ["STAGGS, BRITTANY", "HL", 2, 2, 2, 3, 0, "Felcman, Kasey"], ["Davis, Emily", "HL", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["BUSWELL, ANNA", "HS", 0, 0, 0, 0, 0, "BENSON, TERRI"], ["CARTY, NESLYN", "HS", 0, 0, 0, 0, 0, "BENSON, TERRI"], ["CASANOVA, ANGELICA", "HS", 0, 0, 0, 0, 0, "BENSON, TERRI"], ["CHRISTIAN, MELANIE", "HS", 1, 0, 0, 0, 0, "BENSON, TERRI"], ["CRAWFORD, AMBER", "HS", 1, 0, 0, 0, 0, "BENSON, TERRI"], ["DESANTO, KELLY", "HS", 0, 0, 0, 0, 0, "BENSON, TERRI"], ["Doss, Michelle", "HS", 1, 0, 0, 0, 0, "BENSON, TERRI"], ["FRANKS CARTER, GWENDOLYN", "HS", 0, 0, 0, 0, 0, "BENSON, TERRI"], ["GARRISON, JUSTIN", "HS", 0, 2, 0, 0, 0, "BENSON, TERRI"], ["GIDEON, ZACHARY", "HS", 1, 0, 0, 0, 0, "BENSON, TERRI"], ["KIEHL, KERRY", "HS", 0, 0, 0, 0, 0, "BENSON, TERRI"], ["MAGNUSON, REBECCA", "HS", 0, 0, 0, 0, 0, "BENSON, TERRI"], ["RAMIREZ, JESSICA", "HS", 0, 0, 0, 0, 0, "BENSON, TERRI"], ["SCHMERBER, LESLIE", "HS", 0, 0, 0, 0, 0, "BENSON, TERRI"], ["ALBONETTI, PAMELA", "HS", 2, 1, 5, 3, 0, "CASANOVA, ANGELICA"], ["Bass, Stefanie", "HS", 2, 1, 2, 3, 1, "CASANOVA, ANGELICA"], ["BLALOCK, JESSICA", "HS", 2, 1, 2, 3, 0, "CASANOVA, ANGELICA"], ["Boone, Victoria", "HS", 2, 0, 2, 3, 0, "CASANOVA, ANGELICA"], ["BRADY, TAYLOR", "HS", 2, 0, 3, 3, 0, "CASANOVA, ANGELICA"], ["CREAM, LAUREN", "HS", 1, 1, 3, 3, 1, "CASANOVA, ANGELICA"], ["Echartea, Francisco", "HS", 2, 2, 2, 2, 0, "CASANOVA, ANGELICA"], ["EVANS, KRISTIAN", "HS", 2, 2, 2, 3, 1, "CASANOVA, ANGELICA"], ["FISH, TOD", "HS", 2, 1, 2, 3, 1, "CASANOVA, ANGELICA"], ["GARZA, MARY", "HS", 2, 0, 2, 3, 0, "CASANOVA, ANGELICA"], ["GRAY, RHONDA", "HS", 2, 0, 2, 3, 0, "CASANOVA, ANGELICA"], ["JOHNSON, JACKSON", "HS", 2, 0, 2, 3, 0, "CASANOVA, ANGELICA"], ["LINKEY, REGINA", "HS", 2, 1, 3, 3, 1, "CASANOVA, ANGELICA"], ["RISOLDI, MATTHEW", "HS", 2, 1, 2, 3, 0, "CASANOVA, ANGELICA"], ["SHANK, CARRI", "HS", 2, 2, 2, 3, 1, "CASANOVA, ANGELICA"], ["SIRLES, ALICIA", "HS", 1, 0, 2, 3, 0, "CASANOVA, ANGELICA"], ["VILLMAN, ANYA", "HS", 2, 0, 2, 3, 0, "CASANOVA, ANGELICA"], ["WALL, GABRIELLE", "HS", 2, 2, 2, 3, 0, "CASANOVA, ANGELICA"], ["WOODS, MCKENSEA", "HS", 2, 2, 2, 3, 1, "CASANOVA, ANGELICA"], ["BEACOM, JENNIFER", "HS", 2, 2, 2, 3, 0, "CHRISTIAN, MELANIE"], ["BRAUNAGEL, LAUREN", "HS", 2, 2, 2, 3, 0, "CHRISTIAN, MELANIE"], ["BUSH, BRITIANY", "HS", 2, 2, 2, 3, 1, "CHRISTIAN, MELANIE"], ["DEWS, SELWYN", "HS", 2, 2, 2, 3, 0, "CHRISTIAN, MELANIE"], ["FAIRDOSI, SCOTT", "HS", 2, 1, 2, 3, 1, "CHRISTIAN, MELANIE"], ["GONZALES, JENIFER", "HS", 2, 2, 2, 3, 0, "CHRISTIAN, MELANIE"], ["GUTHRIE, JAMES", "HS", 1, 0, 2, 3, 0, "CHRISTIAN, MELANIE"], ["Hankinson, Mike", "HS", 2, 2, 2, 3, 1, "CHRISTIAN, MELANIE"], ["HENSON, STEPHEN", "HS", 2, 3, 3, 3, 1, "CHRISTIAN, MELANIE"], ["HODGE, DAVID", "HS", 2, 2, 2, 3, 1, "CHRISTIAN, MELANIE"], ["HOLMES, DARRELL", "HS", 2, 2, 2, 3, 0, "CHRISTIAN, MELANIE"], ["JOSEY, THOMAS", "HS", 2, 0, 2, 3, 1, "CHRISTIAN, MELANIE"], ["KERNS, TERESA", "HS", 2, 1, 2, 3, 0, "CHRISTIAN, MELANIE"], ["KOTRLA, MONICA", "HS", 0, 0, 0, 0, 0, "CHRISTIAN, MELANIE"], ["OGBORN, MACKENZIE", "HS", 2, 2, 2, 3, 0, "CHRISTIAN, MELANIE"], ["PFEIFFER, BENJAMIN", "HS", 2, 1, 2, 3, 0, "CHRISTIAN, MELANIE"], ["RUBIO, CYNTHIA", "HS", 0, 0, 0, 0, 0, "CHRISTIAN, MELANIE"], ["SKEEN, DARRYL", "HS", 2, 2, 2, 3, 1, "CHRISTIAN, MELANIE"], ["SMALL, TIFFINEY", "HS", 2, 2, 2, 3, 0, "CHRISTIAN, MELANIE"], ["WAGNER, JULIE", "HS", 2, 2, 2, 3, 0, "CHRISTIAN, MELANIE"], ["ZAVALLA, RUSSELL", "HS", 2, 2, 2, 3, 1, "CHRISTIAN, MELANIE"], ["BRIGGS, JENNIFER", "HS", 1, 0, 2, 3, 1, "CRAWFORD, AMBER"], ["CLAUSSEN, JANE", "HS", 2, 2, 2, 3, 1, "CRAWFORD, AMBER"], ["CURTRIGHT, TERRA", "HS", 2, 2, 2, 3, 1, "CRAWFORD, AMBER"], ["DUFFEY, REGINA", "HS", 2, 2, 2, 3, 1, "CRAWFORD, AMBER"], ["GARDNER, GILBERT", "HS", 1, 0, 2, 3, 1, "CRAWFORD, AMBER"], ["GATLIN, TODD", "HS", 2, 2, 2, 3, 1, "CRAWFORD, AMBER"], ["HARRIS, GENIA", "HS", 1, 0, 2, 3, 1, "CRAWFORD, AMBER"], ["HAYWOOD, DYRIUS", "HS", 1, 0, 2, 3, 1, "CRAWFORD, AMBER"], ["HOLTZ, TRACY", "HS", 1, 0, 2, 3, 1, "CRAWFORD, AMBER"], ["JOHNSON, JANYCE", "HS", 2, 2, 2, 3, 1, "CRAWFORD, AMBER"], ["LOSTRACCO, BRIAN", "HS", 1, 0, 2, 3, 1, "CRAWFORD, AMBER"], ["MARDIS, BRANDY", "HS", 1, 0, 2, 3, 1, "CRAWFORD, AMBER"], ["SCROGGINS, ASHLEY", "HS", 2, 0, 2, 3, 1, "CRAWFORD, AMBER"], ["SIMPSON, STEVI", "HS", 2, 2, 2, 3, 1, "CRAWFORD, AMBER"], ["SMITH, KIMBERLY", "HS", 2, 2, 2, 1, 1, "CRAWFORD, AMBER"], ["TORRES, CULLEN", "HS", 2, 1, 2, 1, 1, "CRAWFORD, AMBER"], ["WHEATMAN, BENJAMIN", "HS", 2, 2, 2, 2, 1, "CRAWFORD, AMBER"], ["Wheelock, Nathan", "HS", 2, 2, 2, 1, 1, "CRAWFORD, AMBER"], ["WOODARD, PRESTON", "HS", 2, 0, 2, 1, 1, "CRAWFORD, AMBER"], ["ARCHANGEL, DWAYNE", "HS", 2, 2, 2, 3, 0, "Doss, Michelle"], ["BLALOCK, KYLE", "HS", 1, 2, 3, 3, 0, "Doss, Michelle"], ["BLANCHARD, CODY", "HS", 2, 2, 1, 3, 0, "Doss, Michelle"], ["CHAPA, LISA", "HS", 1, 0, 2, 3, 0, "Doss, Michelle"], ["Cook, Marsha", "HS", 1, 0, 1, 3, 0, "Doss, Michelle"], ["Davis, Sue", "HS", 2, 2, 2, 3, 0, "Doss, Michelle"], ["DeLosSantos, Lauren", "HS", 2, 2, 3, 3, 0, "Doss, Michelle"], ["DUNCAN, ADAM", "HS", 1, 2, 1, 3, 0, "Doss, Michelle"], ["HEBERT, ANDREW", "HS", 2, 3, 1, 3, 0, "Doss, Michelle"], ["HIGGINS, ALYSSA", "HS", 2, 2, 2, 3, 0, "Doss, Michelle"], ["IRVINE, SPENCER", "HS", 1, 0, 1, 3, 0, "Doss, Michelle"], ["KEEL, JONATHAN", "HS", 2, 0, 4, 3, 0, "Doss, Michelle"], ["LANDGREBE, KEVIN", "HS", 1, 1, 1, 3, 0, "Doss, Michelle"], ["LIMAS, ELIZABETH", "HS", 3, 2, 1, 3, 0, "Doss, Michelle"], ["LOPEZ, AMANDA", "HS", 2, 2, 2, 3, 0, "Doss, Michelle"], ["MAGER, EVE", "HS", 1, 2, 1, 3, 0, "Doss, Michelle"], ["MARTIN, MACARENA", "HS", 2, 2, 2, 3, 0, "Doss, Michelle"], ["NORMAN, DAVID", "HS", 1, 2, 1, 3, 0, "Doss, Michelle"], ["Stewart, Clayton", "HS", 2, 0, 1, 3, 0, "Doss, Michelle"], ["WOLLAM, ZANE", "HS", 2, 2, 3, 3, 0, "Doss, Michelle"], ["Bailey, Kristina", "HS", 1, 2, 3, 3, 1, "GARRISON, JUSTIN"], ["BIERI, CHASE", "HS", 2, 2, 3, 3, 1, "GARRISON, JUSTIN"], ["CABRERA, JOSE", "HS", 2, 0, 5, 3, 1, "GARRISON, JUSTIN"], ["Dorr, Stephen", "HS", 1, 0, 3, 3, 1, "GARRISON, JUSTIN"], ["Flores, Brianne", "HS", 2, 0, 3, 3, 0, "GARRISON, JUSTIN"], ["FONTAINE, JASON", "HS", 2, 2, 5, 3, 1, "GARRISON, JUSTIN"], ["HUBBELL, VERONICA", "HS", 2, 2, 5, 3, 1, "GARRISON, JUSTIN"], ["LAHODNY, SONDRA", "HS", 2, 0, 3, 3, 0, "GARRISON, JUSTIN"], ["MADILL, SHAWN", "HS", 1, 0, 4, 3, 0, "GARRISON, JUSTIN"], ["MARQUIS, MITCHELL", "HS", 2, 1, 4, 3, 1, "GARRISON, JUSTIN"], ["MARTINDALE, JACOB", "HS", 2, 2, 4, 3, 1, "GARRISON, JUSTIN"], ["MARTINEZ, ESMERALDA", "HS", 1, 2, 1, 0, 0, "GARRISON, JUSTIN"], ["MARTINEZ, LINDA", "HS", 2, 2, 4, 3, 1, "GARRISON, JUSTIN"], ["NICOLL, ROBERT", "HS", 2, 2, 3, 3, 1, "GARRISON, JUSTIN"], ["PLANK, PAUL", "HS", 3, 2, 3, 3, 1, "GARRISON, JUSTIN"], ["Renfroe, Vicki", "HS", 2, 0, 3, 3, 1, "GARRISON, JUSTIN"], ["SMITH, LINDEE", "HS", 2, 0, 2, 3, 1, "GARRISON, JUSTIN"], ["SMITH, RANDY", "HS", 1, 0, 3, 3, 0, "GARRISON, JUSTIN"], ["STUBBLEFIELD, DEREK", "HS", 2, 0, 3, 3, 1, "GARRISON, JUSTIN"], ["WILLIAMS, CHRISTINE", "HS", 2, 2, 3, 3, 1, "GARRISON, JUSTIN"], ["DODDROE, DUSTIN", "HS", 2, 0, 1, 3, 0, "GIDEON, ZACHARY"], ["DOWER, LEAH", "HS", 3, 2, 1, 3, 0, "GIDEON, ZACHARY"], ["GERNALE, CAESAR", "HS", 2, 2, 1, 3, 0, "GIDEON, ZACHARY"], ["LENZ, TRAYLOR", "HS", 1, 0, 1, 3, 0, "GIDEON, ZACHARY"], ["MARTIN, ELIZABETH", "HS", 1, 0, 1, 3, 0, "GIDEON, ZACHARY"], ["MILLS, REGINA", "HS", 2, 1, 1, 3, 0, "GIDEON, ZACHARY"], ["Minter, Gary", "HS", 2, 2, 1, 3, 0, "GIDEON, ZACHARY"], ["Moore, Barry", "HS", 2, 2, 1, 3, 0, "GIDEON, ZACHARY"], ["MYERS, TAMMIE", "HS", 1, 0, 2, 3, 0, "GIDEON, ZACHARY"], ["PARKER, VERONICA", "HS", 2, 2, 2, 3, 0, "GIDEON, ZACHARY"], ["PENA, JENNIFER", "HS", 2, 2, 1, 3, 0, "GIDEON, ZACHARY"], ["Rickey, Jessica", "HS", 2, 0, 2, 3, 0, "GIDEON, ZACHARY"], ["SACCOMANNO, JAMES", "HS", 2, 2, 1, 3, 0, "GIDEON, ZACHARY"], ["SPARKS, TENA", "HS", 2, 2, 3, 3, 0, "GIDEON, ZACHARY"], ["THOMAS, KAREN", "HS", 2, 1, 1, 3, 0, "GIDEON, ZACHARY"], ["TORRES, DAVID", "HS", 2, 2, 1, 3, 0, "GIDEON, ZACHARY"], ["TREVINO, TRENT", "HS", 1, 1, 2, 3, 0, "GIDEON, ZACHARY"], ["WELCH, KATELYN", "HS", 2, 0, 2, 3, 0, "GIDEON, ZACHARY"], ["WORTHY, MINNIE", "HS", 2, 2, 1, 3, 0, "GIDEON, ZACHARY"], ["Brown, Laura", "HS", 0, 0, 0, 0, 0, "Heironimus, Brian"], ["BENSON, TERRI", "HS", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["LARA, JOSHUA", "HS", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["EVANS, PHILLIP", "HS", 2, 0, 3, 3, 1, "SIMS, ANGELA"], ["Alston, Valecia", "JJAEP", 2, 2, 2, 3, 0, "CLAYTON, ALICE"], ["GREGORY, CANDI", "JJAEP", 2, 2, 3, 3, 0, "CLAYTON, ALICE"], ["HAWKINS, MELANIE", "JJAEP", 2, 2, 2, 3, 0, "CLAYTON, ALICE"], ["TAYLOR-HILLE, KANDY", "JJAEP", 2, 2, 3, 3, 0, "CLAYTON, ALICE"], ["ASQUITH, SCOTT", "JJAEP", 1, 0, 5, 3, 1, "LARA, JOSHUA"], ["BESS, EBONY", "JJAEP", 2, 2, 3, 3, 1, "LARA, JOSHUA"], ["CLAYTON, ALICE", "JJAEP", 1, 2, 0, 1, 0, "LARA, JOSHUA"], ["DAVENPORT, BREANNA", "JJAEP", 2, 2, 4, 3, 1, "LARA, JOSHUA"], ["LARA, JOSHUA", "JJAEP", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["ARIAS, OLIVIA", "NS", 2, 2, 2, 3, 1, "HOWELL, ALICIA"], ["ARMSTRONG, CAYLA", "NS", 1, 0, 2, 3, 1, "HOWELL, ALICIA"], ["CORREIA, SHELBY", "NS", 2, 0, 2, 3, 1, "HOWELL, ALICIA"], ["DANG, KHANH", "NS", 2, 2, 3, 3, 1, "HOWELL, ALICIA"], ["GAISER, TAUNYA", "NS", 2, 0, 3, 3, 1, "HOWELL, ALICIA"], ["LONG, CHANIE", "NS", 1, 0, 3, 3, 1, "HOWELL, ALICIA"], ["Lowe, Nikki", "NS", 1, 0, 10, 9, 1, "HOWELL, ALICIA"], ["MACIK, TARA", "NS", 1, 1, 4, 3, 1, "HOWELL, ALICIA"], ["MCCOURT, AUSTIN", "NS", 1, 0, 4, 3, 1, "HOWELL, ALICIA"], ["MITCHELL, STEPHANIE", "NS", 2, 2, 11, 3, 1, "HOWELL, ALICIA"], ["Perez, Sydney", "NS", 2, 2, 4, 3, 1, "HOWELL, ALICIA"], ["PRIESMEYER, PAIGE", "NS", 2, 0, 2, 3, 1, "HOWELL, ALICIA"], ["RUSSELL, RAMONA", "NS", 2, 2, 2, 3, 1, "HOWELL, ALICIA"], ["SILVESTER, AMY", "NS", 2, 2, 3, 3, 1, "HOWELL, ALICIA"], ["SMITH, CHARMAINE", "NS", 2, 0, 3, 3, 1, "HOWELL, ALICIA"], ["Staten, Shelbi", "NS", 1, 2, 0, 1, 0, "HOWELL, ALICIA"], ["TAYLOR-BROWN, KEVI", "NS", 3, 2, 3, 3, 1, "HOWELL, ALICIA"], ["Yanez, Brandy", "NS", 2, 1, 2, 3, 1, "HOWELL, ALICIA"], ["HOWELL, ALICIA", "NS", 0, 0, 0, 1, 0, "PRESS, ALICIA"], ["BARNARD, SARA", "NS", 2, 2, 2, 3, 1, "Staten, Shelbi"], ["Burkett, Holly", "NS", 2, 0, 2, 3, 1, "Staten, Shelbi"], ["CHITWOOD, LORRIE", "NS", 1, 0, 4, 3, 1, "Staten, Shelbi"], ["CRUZ SOTO, WEYNIE", "NS", 1, 2, 2, 3, 1, "Staten, Shelbi"], ["DORSEY, ABIGAL", "NS", 1, 0, 5, 3, 1, "Staten, Shelbi"], ["EBY, BROOK", "NS", 2, 0, 3, 3, 1, "Staten, Shelbi"], ["GAGE, KERRY", "NS", 2, 0, 4, 3, 2, "Staten, Shelbi"], ["Hamilton, Andrew", "NS", 0, 0, 0, 0, 0, "Staten, Shelbi"], ["HELFRICH, JENNIFER", "NS", 2, 0, 4, 3, 1, "Staten, Shelbi"], ["LEDFORD, LORRI", "NS", 2, 0, 3, 3, 1, "Staten, Shelbi"], ["LUNA, AMANDA", "NS", 2, 0, 3, 3, 1, "Staten, Shelbi"], ["Martin, Juli", "NS", 0, 0, 2, 3, 1, "Staten, Shelbi"], ["MCDERMOTT, LEAH", "NS", 2, 1, 4, 3, 2, "Staten, Shelbi"], ["PETROSKY, LISA", "NS", 3, 0, 2, 3, 1, "Staten, Shelbi"], ["RAGAN, KATHRYNE", "NS", 2, 0, 4, 3, 1, "Staten, Shelbi"], ["Aaron, Regina", "RI", 2, 2, 5, 3, 1, "BARRERA, CASSANDRA"], ["BRAUN, GABRIEL", "RI", 1, 0, 2, 3, 1, "BARRERA, CASSANDRA"], ["BROWN, KORI", "RI", 2, 2, 3, 3, 1, "BARRERA, CASSANDRA"], ["CASTLE, KIMBERLY", "RI", 2, 2, 2, 3, 1, "BARRERA, CASSANDRA"], ["COUNTS, TERI", "RI", 3, 2, 2, 3, 1, "BARRERA, CASSANDRA"], ["Edinger, Alexandra", "RI", 2, 2, 2, 3, 0, "BARRERA, CASSANDRA"], ["EDWARDS, PATRICIA", "RI", 2, 2, 3, 3, 1, "BARRERA, CASSANDRA"], ["JONES, JONNIE", "RI", 2, 2, 3, 3, 1, "BARRERA, CASSANDRA"], ["KLUTTZ, ABBY", "RI", 2, 2, 4, 3, 1, "BARRERA, CASSANDRA"], ["Ransier, Chris", "RI", 2, 0, 3, 3, 1, "BARRERA, CASSANDRA"], ["TREVINO, KRISTY", "RI", 2, 2, 4, 3, 1, "BARRERA, CASSANDRA"], ["Valdez, Patricia", "RI", 2, 2, 2, 3, 1, "BARRERA, CASSANDRA"], ["ALEMAN, MARY", "RI", 2, 2, 2, 3, 1, "GAY, STEPHANIE"], ["ARIAS, JESSICA", "RI", 2, 2, 2, 3, 1, "GAY, STEPHANIE"], ["BARRERA, CASSANDRA", "RI", 1, 2, 0, 0, 0, "GAY, STEPHANIE"], ["Buchanan, Katy", "RI", 2, 2, 4, 3, 1, "GAY, STEPHANIE"], ["COKER, ROBIN", "RI", 0, 0, 0, 0, 0, "GAY, STEPHANIE"], ["GUILBEAUX, NICOLE", "RI", 2, 2, 4, 3, 1, "GAY, STEPHANIE"], ["HEARD, MELANIE", "RI", 2, 2, 2, 3, 1, "GAY, STEPHANIE"], ["LAMPE-ANDERSON, JULIA", "RI", 2, 2, 3, 3, 0, "GAY, STEPHANIE"], ["MANCUSO, SHELLEY", "RI", 2, 2, 2, 3, 1, "GAY, STEPHANIE"], ["MARTIN, ASHLEY", "RI", 2, 2, 3, 3, 0, "GAY, STEPHANIE"], ["Monroe, Lindsay", "RI", 1, 1, 3, 3, 1, "GAY, STEPHANIE"], ["MORRA, LEIGH", "RI", 3, 2, 3, 3, 1, "GAY, STEPHANIE"], ["POWELL, STACEY", "RI", 0, 0, 0, 0, 0, "GAY, STEPHANIE"], ["RICE, SEAN", "RI", 2, 2, 2, 3, 0, "GAY, STEPHANIE"], ["WALKER, SARAH", "RI", 2, 2, 3, 3, 1, "GAY, STEPHANIE"], ["GAY, STEPHANIE", "RI", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["EVANICKY, RACHEL", "SAC-Cats", 2, 2, 3, 3, 0, "CLAYTON, ALICE"], ["GARCIA, CASEY", "SAC-Cats", 2, 2, 5, 3, 0, "CLAYTON, ALICE"], ["HAWKINS, MELANIE", "SAC-Cats", 2, 2, 2, 3, 0, "CLAYTON, ALICE"], ["MCBRAYER, AMY", "SAC-Cats", 2, 2, 3, 3, 1, "CLAYTON, ALICE"], ["PELTIER, HEATHER", "SAC-Cats", 2, 2, 2, 3, 0, "CLAYTON, ALICE"], ["ROBINSON, ROBERT", "SAC-Cats", 2, 2, 2, 3, 0, "CLAYTON, ALICE"], ["WALLACE, TIANEY", "SAC-Cats", 2, 2, 5, 3, 0, "CLAYTON, ALICE"], ["ASQUITH, SCOTT", "SAC-Cats", 1, 0, 5, 3, 1, "LARA, JOSHUA"], ["CLAYTON, ALICE", "SAC-Cats", 1, 2, 0, 1, 0, "LARA, JOSHUA"], ["COOPER, MEGAHN", "SAC-Cats", 0, 0, 0, 0, 0, "LARA, JOSHUA"], ["Frausto, Andrea", "SAC-Cats", 2, 2, 2, 3, 1, "LARA, JOSHUA"], ["STALLMAN, JEANNA", "SAC-Cats", 0, 0, 0, 0, 0, "LARA, JOSHUA"], ["LARA, JOSHUA", "SAC-Cats", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["AARON, JENNY", "SS", 2, 2, 2, 2, 0, "HAYES, JESSIE"], ["BEADEL, BEVERLY", "SS", 2, 2, 2, 3, 1, "HAYES, JESSIE"], ["BUTLER-STEVENS, REGINA", "SS", 2, 2, 2, 3, 0, "HAYES, JESSIE"], ["Gibson, Myra", "SS", 2, 2, 3, 3, 1, "HAYES, JESSIE"], ["GOODEN, TINA", "SS", 2, 2, 2, 3, 0, "HAYES, JESSIE"], ["HUFFMAN, ANDREA", "SS", 2, 2, 2, 3, 1, "HAYES, JESSIE"], ["Johnson, Theresa", "SS", 2, 2, 2, 3, 0, "HAYES, JESSIE"], ["LOOKINGBILL, RIKKI", "SS", 2, 2, 2, 3, 0, "HAYES, JESSIE"], ["MIZUMOTO CRESWELL, KIMBERLI", "SS", 2, 2, 3, 3, 0, "HAYES, JESSIE"], ["Smith, Anne", "SS", 2, 2, 3, 4, 0, "HAYES, JESSIE"], ["SMITH, ROBBYN", "SS", 3, 2, 2, 3, 0, "HAYES, JESSIE"], ["Warren, Stephanie", "SS", 2, 2, 2, 3, 0, "HAYES, JESSIE"], ["WILLIAMS, STEPHANIE", "SS", 2, 2, 2, 3, 0, "HAYES, JESSIE"], ["Ayre, Samantha", "SS", 2, 0, 4, 3, 1, "Josey, Kayla"], ["CROSS, PATRICIA", "SS", 2, 2, 3, 3, 1, "Josey, Kayla"], ["EBERSPACHER, NATALIE", "SS", 1, 0, 3, 3, 1, "Josey, Kayla"], ["FAGAN, SHARON", "SS", 2, 2, 4, 3, 1, "Josey, Kayla"], ["GUILLOT, ANGELA", "SS", 2, 2, 3, 3, 0, "Josey, Kayla"], ["HAYES, JESSIE", "SS", 1, 2, 0, 1, 0, "Josey, Kayla"], ["JASSO, ANGEL", "SS", 2, 2, 4, 3, 0, "Josey, Kayla"], ["Kisel, Darci", "SS", 2, 2, 3, 3, 1, "Josey, Kayla"], ["MATT, CRYSTAL", "SS", 2, 2, 3, 3, 0, "Josey, Kayla"], ["MAXIE, KEENAN", "SS", 2, 2, 4, 3, 1, "Josey, Kayla"], ["MILLER, BREANNE", "SS", 2, 2, 3, 3, 1, "Josey, Kayla"], ["OLIVER, ROBIN", "SS", 2, 2, 3, 4, 0, "Josey, Kayla"], ["PAWELKA, JONATHAN", "SS", 2, 2, 3, 3, 0, "Josey, Kayla"], ["STILL, JANYCE", "SS", 2, 2, 3, 3, 1, "Josey, Kayla"], ["Josey, Kayla", "SS", 1, 2, 0, 1, 0, "PRESS, ALICIA"], ["ALUIZO, MARIA", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["AYALA, RACHAEL", "WS", 2, 2, 4, 3, 1, "BRAUN, ROBIN"], ["BLAKE, CLAUDIA", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["COOK, CARMEN", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["CRUZ, DEANNA", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["Gomez, D", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["GUTIERREZ, CLAUDIA", "WS", 2, 2, 4, 3, 1, "BRAUN, ROBIN"], ["HALL, PATRICIA", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["Henegar, Vivian", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["JOHNSON, MARCI", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["LEE, MARICRUZ", "WS", 1, 2, 0, 1, 0, "BRAUN, ROBIN"], ["Lenz, Gena", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["LYNCH, TASHA", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["MEDINA ACOSTA, KATIUSKA", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["Moore, Roxanne", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["MORGAN, AMY", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["MORTON, JAMIE", "WS", 1, 2, 0, 1, 0, "BRAUN, ROBIN"], ["NEW, GABRIELA", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["Ortiz, Claudia", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["Robinson, Nygtra", "WS", 2, 3, 2, 3, 1, "BRAUN, ROBIN"], ["ROSENTAL, DEBORAH", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["TEATER, CHARLES", "WS", 2, 2, 4, 3, 1, "BRAUN, ROBIN"], ["THOMAS, JUANA", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["WILLERS, LINDSEY", "WS", 2, 2, 2, 3, 1, "BRAUN, ROBIN"], ["ARIAS, ILENE", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["BEJARANO, ALEJANDRA", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["CABRERA, VERONICA", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["DOMINGUEZ OLVERA, MA DEL CARMEN", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["Guidry, Emily", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["HOLMES, PHATEAMA", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["MARTIN, CONNIE", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["MENDOZA, VERONICA", "WS", 3, 2, 2, 3, 1, "LEE, MARICRUZ"], ["OLVERA, ENEDELIA", "WS", 2, 2, 2, 4, 1, "LEE, MARICRUZ"], ["OLVERA, NIDYA", "WS", 2, 2, 2, 3, 0, "LEE, MARICRUZ"], ["ORTIZ, PRICILLIA", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["SALAZAR FLORES, MANUEL", "WS", 3, 2, 2, 3, 1, "LEE, MARICRUZ"], ["SALDANA, SOPHIA", "WS", 3, 2, 2, 3, 1, "LEE, MARICRUZ"], ["SCHWANK, LINDSEY", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["SINGLETON, KAYLEY", "WS", 3, 2, 2, 3, 1, "LEE, MARICRUZ"], ["SOTELO, VERONICA", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["STARK, LEIGH", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["TANNER-TINNIN, NORMA", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["Teater, Cecilia", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["Tigner, Tracy", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["VILLARREAL, AMELIA", "WS", 3, 2, 2, 3, 1, "LEE, MARICRUZ"], ["WEST, JOANNA", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["Womack, Anita", "WS", 2, 2, 2, 3, 1, "LEE, MARICRUZ"], ["AASLETTEN, KAREN", "WS", 2, 2, 5, 3, 1, "MORTON, JAMIE"], ["BRANCH, TONYA", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["BROWN, SARAH", "WS", 2, 2, 3, 3, 1, "MORTON, JAMIE"], ["CRUZ, RITA", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["Dominguez, Lorie", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["FAMBROUGH, LARRY", "WS", 2, 2, 3, 3, 1, "MORTON, JAMIE"], ["GIBSON, KELSIE", "WS", 2, 2, 4, 3, 1, "MORTON, JAMIE"], ["Hanson, Jennifer", "WS", 2, 2, 3, 3, 1, "MORTON, JAMIE"], ["JAURE-SWALLOWS, BRENDA", "WS", 2, 2, 4, 5, 1, "MORTON, JAMIE"], ["KLEIN, DENISE", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["MAZUERA, JULIANN", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["MESSEC, DAYNA", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["Orbase, Antonia", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["ORTIZ, JUAN", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["PEREZ, AMERICA", "WS", 2, 2, 3, 3, 1, "MORTON, JAMIE"], ["RAMIREZ, ESTEFANIA", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["SHAW, CARRIE", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["SILVA, MONICA", "WS", 3, 3, 2, 3, 1, "MORTON, JAMIE"], ["St Val, Carol", "WS", 2, 2, 3, 3, 1, "MORTON, JAMIE"], ["TERRELL, NORMA", "WS", 2, 2, 3, 3, 1, "MORTON, JAMIE"], ["WALLACE, RICHARD", "WS", 2, 2, 3, 3, 1, "MORTON, JAMIE"], ["WAMBACK, ROBIN", "WS", 2, 2, 2, 3, 1, "MORTON, JAMIE"], ["BRAUN, ROBIN", "WS", 1, 2, 0, 1, 0, "PRESS, ALICIA"]];
+
+var D = R.map(function(r) {
+  var p = Math.round(([r[2]>0,r[3]>0,r[4]>0,r[5]>0,r[6]>0].filter(Boolean).length / 5) * 100);
+  return { name:r[0], school:r[1], reflections:r[2], goals:r[3], walkthroughs:r[4], observations:r[5], summatives:r[6], appraiser:r[7]||'', pct:p };
+});
+
+var schools = [...new Set(D.map(function(d){return d.school;}))].sort();
+var apprs   = [...new Set(D.map(function(d){return d.appraiser;}))].filter(Boolean).sort();
+
+function fillSel(id, opts) {
+  var s = document.getElementById(id);
+  opts.forEach(function(o){ var op=document.createElement('option'); op.value=o; op.textContent=o; s.appendChild(op); });
+}
+fillSel('s0f', schools); fillSel('s1a', apprs); fillSel('s1c', schools);
+fillSel('s2c', schools); fillSel('s2a', apprs); fillSel('s3c', schools);
+
+function pc(p){ return p>=80?'#16a34a':p>=50?'#d97706':'#dc2626'; }
+function bdg(p){
+  if(p===0)  return '<span class="badge nn">—</span>';
+  if(p>=80)  return '<span class="badge ok">'+p+'%</span>';
+  if(p>=40)  return '<span class="badge wn">'+p+'%</span>';
+  return '<span class="badge bd">'+p+'%</span>';
+}
+function bar(p){ return '<div class="bc"><div class="bb"><div class="bf" style="width:'+p+'%;background:'+pc(p)+'"></div></div><span style="font-size:11px;color:#9ca3af;margin-left:2px">'+p+'%</span></div>'; }
+function nv(v){ var c=v>0?'#16a34a':'#dc2626'; return '<td style="color:'+c+';font-weight:600;text-align:center">'+v+'</td>'; }
+
+// Metrics
+var n=D.length, z=D.filter(function(d){return d.pct===0;}).length;
+var ng=D.filter(function(d){return d.goals===0;}).length;
+var nr=D.filter(function(d){return d.reflections===0;}).length;
+var ns=D.filter(function(d){return d.summatives===0;}).length;
+var avg=Math.round(D.reduce(function(a,d){return a+d.pct;},0)/n);
+document.getElementById('mets').innerHTML =
+  '<div class="met"><div class="l">Total staff</div><div class="v">'+n+'</div></div>'+
+  '<div class="met"><div class="l">Avg completion</div><div class="v">'+avg+'%</div></div>'+
+  '<div class="met"><div class="l">No reflection</div><div class="v" style="color:#dc2626">'+nr+'</div><div class="s">'+Math.round(nr/n*100)+'% of staff</div></div>'+
+  '<div class="met"><div class="l">No goals</div><div class="v" style="color:#dc2626">'+ng+'</div><div class="s">'+Math.round(ng/n*100)+'% of staff</div></div>'+
+  '<div class="met"><div class="l">No summative</div><div class="v" style="color:#d97706">'+ns+'</div><div class="s">'+Math.round(ns/n*100)+'% of staff</div></div>'+
+  '<div class="met"><div class="l">Zero activity</div><div class="v" style="color:#dc2626">'+z+'</div><div class="s">'+Math.round(z/n*100)+'% of staff</div></div>';
+
+// Campus tab
+function rCampus() {
+  var sf=document.getElementById('s0f').value, ss=document.getElementById('s0s').value;
+  var list=sf?[sf]:schools;
+  var sd=list.map(function(s){
+    var d=D.filter(function(x){return x.school===s;}), m=d.length;
+    function pp(k){return m?Math.round(d.filter(function(x){return x[k]>0;}).length/m*100):0;}
+    var ref=pp('reflections'),gls=pp('goals'),wlk=pp('walkthroughs'),obs=pp('observations'),sum=pp('summatives');
+    return{name:s,n:m,ref:ref,gls:gls,wlk:wlk,obs:obs,sum:sum,avg:Math.round((ref+gls+wlk+obs+sum)/5),gg:100-gls};
+  });
+  if(ss==='n') sd.sort(function(a,b){return b.n-a.n;});
+  else if(ss==='avg') sd.sort(function(a,b){return b.avg-a.avg;});
+  else if(ss==='gg') sd.sort(function(a,b){return b.gg-a.gg;});
+  else sd.sort(function(a,b){return a.name.localeCompare(b.name);});
+  document.getElementById('s0out').innerHTML=sd.map(function(s){
+    return '<div class="card">'+
+      '<div class="ct"><span class="cn">'+s.name+'</span><span class="cm">'+s.n+' staff &nbsp;'+bdg(s.avg)+'</span></div>'+
+      '<div class="pr"><span class="pl">Reflections</span><div class="pb"><div class="pf" style="width:'+s.ref+'%;background:'+pc(s.ref)+'"></div></div><span class="pv">'+s.ref+'%</span></div>'+
+      '<div class="pr"><span class="pl">Goals approved</span><div class="pb"><div class="pf" style="width:'+s.gls+'%;background:'+pc(s.gls)+'"></div></div><span class="pv">'+s.gls+'%</span></div>'+
+      '<div class="pr"><span class="pl">Walkthroughs</span><div class="pb"><div class="pf" style="width:'+s.wlk+'%;background:'+pc(s.wlk)+'"></div></div><span class="pv">'+s.wlk+'%</span></div>'+
+      '<div class="pr"><span class="pl">Observations</span><div class="pb"><div class="pf" style="width:'+s.obs+'%;background:'+pc(s.obs)+'"></div></div><span class="pv">'+s.obs+'%</span></div>'+
+      '<div class="pr"><span class="pl">Summatives</span><div class="pb"><div class="pf" style="width:'+s.sum+'%;background:'+pc(s.sum)+'"></div></div><span class="pv">'+s.sum+'%</span></div>'+
+    '</div>';
+  }).join('');
+}
+rCampus();
+document.getElementById('s0f').onchange=rCampus;
+document.getElementById('s0s').onchange=rCampus;
+
+// Appraiser tab
+var a1={col:'appraiser',dir:1};
+function rAppr() {
+  var af=document.getElementById('s1a').value, cf=document.getElementById('s1c').value;
+  var fd=cf?D.filter(function(d){return d.school===cf;}):D;
+  var map={};
+  fd.forEach(function(d){
+    var k=d.appraiser+'|'+d.school;
+    if(!map[k]) map[k]={appraiser:d.appraiser,school:d.school,n:0,ref:0,gls:0,wlk:0,obs:0,sum:0};
+    var r=map[k]; r.n++;
+    if(d.reflections>0)r.ref++; if(d.goals>0)r.gls++; if(d.walkthroughs>0)r.wlk++; if(d.observations>0)r.obs++; if(d.summatives>0)r.sum++;
+  });
+  var rows=Object.values(map);
+  rows.forEach(function(r){r.pct=Math.round((r.ref+r.gls+r.wlk+r.obs+r.sum)/(r.n*5)*100);});
+  if(af) rows=rows.filter(function(r){return r.appraiser===af;});
+  rows.sort(function(a,b){var av=a[a1.col],bv=b[a1.col];return typeof av==='string'?av.localeCompare(bv)*a1.dir:(av-bv)*a1.dir;});
+  document.getElementById('s1out').innerHTML=rows.map(function(r){
+    return '<tr><td>'+r.appraiser+'</td><td>'+r.school+'</td><td style="text-align:center">'+r.n+'</td>'+
+      '<td style="text-align:center">'+r.ref+'/'+r.n+'</td><td style="text-align:center">'+r.gls+'/'+r.n+'</td>'+
+      '<td style="text-align:center">'+r.wlk+'/'+r.n+'</td><td style="text-align:center">'+r.obs+'/'+r.n+'</td>'+
+      '<td style="text-align:center">'+r.sum+'/'+r.n+'</td><td>'+bar(r.pct)+'</td></tr>';
+  }).join('');
+}
+rAppr();
+document.getElementById('s1a').onchange=rAppr;
+document.getElementById('s1c').onchange=rAppr;
+document.querySelectorAll('th[data-pane="1"]').forEach(function(th){
+  th.onclick=function(){var c=th.dataset.col; a1.dir=(a1.col===c)?-a1.dir:1; a1.col=c; rAppr();};
+});
+
+// Staff detail tab
+var t2={col:'pct',dir:-1};
+function rDetail() {
+  var cf=document.getElementById('s2c').value, af=document.getElementById('s2a').value;
+  var ff=document.getElementById('s2f').value, q=(document.getElementById('s2q').value||'').toLowerCase();
+  var rows=D;
+  if(cf) rows=rows.filter(function(d){return d.school===cf;});
+  if(af) rows=rows.filter(function(d){return d.appraiser===af;});
+  if(ff==='ng') rows=rows.filter(function(d){return d.goals===0;});
+  else if(ff==='nr') rows=rows.filter(function(d){return d.reflections===0;});
+  else if(ff==='ns') rows=rows.filter(function(d){return d.summatives===0;});
+  else if(ff==='z') rows=rows.filter(function(d){return d.pct===0;});
+  if(q) rows=rows.filter(function(d){return d.name.toLowerCase().indexOf(q)>=0||d.appraiser.toLowerCase().indexOf(q)>=0;});
+  rows=rows.slice().sort(function(a,b){var av=a[t2.col],bv=b[t2.col];return typeof av==='string'?av.localeCompare(bv)*t2.dir:(av-bv)*t2.dir;});
+  document.getElementById('s2rc').textContent=rows.length+' staff shown';
+  document.getElementById('s2out').innerHTML=rows.map(function(r){
+    return '<tr><td>'+r.name+'</td><td>'+r.school+'</td><td>'+r.appraiser+'</td>'+
+      nv(r.reflections)+nv(r.goals)+nv(r.walkthroughs)+nv(r.observations)+nv(r.summatives)+
+      '<td>'+bar(r.pct)+'</td></tr>';
+  }).join('');
+}
+rDetail();
+document.getElementById('s2c').onchange=rDetail; document.getElementById('s2a').onchange=rDetail;
+document.getElementById('s2f').onchange=rDetail; document.getElementById('s2q').oninput=rDetail;
+document.querySelectorAll('th[data-pane="2"]').forEach(function(th){
+  th.onclick=function(){var c=th.dataset.col; t2.dir=(t2.col===c)?-t2.dir:-1; t2.col=c; rDetail();};
+});
+
+// Needs attention tab
+function rAlerts() {
+  var cf=document.getElementById('s3c').value;
+  var rows=cf?D.filter(function(d){return d.school===cf;}):D;
+  function mk(items,id){
+    document.getElementById(id).innerHTML=items.length?items.map(function(r){
+      return '<div class="al"><span>'+r.name+'</span><span>'+r.school+' — '+r.appraiser+'</span></div>';
+    }).join(''):'<p class="none-msg">None</p>';
+  }
+  mk(rows.filter(function(d){return d.goals===0;}),'s3g');
+  mk(rows.filter(function(d){return d.reflections===0;}),'s3r');
+  mk(rows.filter(function(d){return d.pct===0;}),'s3z');
+}
+rAlerts();
+document.getElementById('s3c').onchange=rAlerts;
+
+// Charts tab
+var chartsBuilt=false;
+function buildCharts(){
+  if(chartsBuilt) return; chartsBuilt=true;
+  var ss=schools.map(function(s){
+    var d=D.filter(function(x){return x.school===s;});
+    return{name:s,avg:Math.round(d.reduce(function(a,x){return a+x.pct;},0)/d.length)};
+  }).sort(function(a,b){return b.avg-a.avg;});
+  new Chart(document.getElementById('c4a'),{type:'bar',data:{
+    labels:ss.map(function(s){return s.name;}),
+    datasets:[{data:ss.map(function(s){return s.avg;}),backgroundColor:ss.map(function(s){return pc(s.avg);}),borderRadius:4}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:function(v){return v+'%';}}}}}});
+
+  var tK=['reflections','goals','walkthroughs','observations','summatives'];
+  var tL=['Reflections','Goals approved','Walkthroughs','Observations','Summatives'];
+  new Chart(document.getElementById('c4b'),{type:'bar',data:{
+    labels:tL,
+    datasets:[{data:tK.map(function(k){return Math.round(D.filter(function(d){return d[k]>0;}).length/D.length*100);}),
+      backgroundColor:['#3b82f6','#16a34a','#d97706','#0d9488','#8b5cf6'],borderRadius:4}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:function(v){return v+'%';}}}}}});
+
+  var gs=schools.map(function(s){
+    var d=D.filter(function(x){return x.school===s;});
+    return{name:s,pct:Math.round(d.filter(function(x){return x.goals>0;}).length/d.length*100)};
+  }).sort(function(a,b){return b.pct-a.pct;});
+  new Chart(document.getElementById('c4c'),{type:'bar',data:{
+    labels:gs.map(function(s){return s.name;}),
+    datasets:[{data:gs.map(function(s){return s.pct;}),backgroundColor:gs.map(function(s){return pc(s.pct);}),borderRadius:4}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:function(v){return v+'%';}}}}}});
+}
+
+// Tab switching
+document.getElementById('tabbar').onclick=function(e){
+  var btn=e.target.closest('.tab'); if(!btn) return;
+  var t=parseInt(btn.dataset.tab);
+  document.querySelectorAll('.tab').forEach(function(b){b.className='tab';});
+  document.querySelectorAll('.pane').forEach(function(p){p.className='pane';});
+  btn.className='tab on';
+  document.getElementById('pane'+t).className='pane on';
+  if(t===4) buildCharts();
+};
+</script>
+</body>
+</html>
